@@ -17,8 +17,6 @@ function whatsappLink(productName = '') {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 
-const productImageFiles = new Map();
-
 function productPageUrl(product) {
   return new URL(`/products/${product.id}`, window.location.origin).href;
 }
@@ -46,60 +44,6 @@ function productEnquiryMessage(product, includeImageUrl = false) {
 function productWhatsAppLink(product) {
   const message = productEnquiryMessage(product, true);
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-}
-
-function getProductImageFile(product) {
-  const cachedFile = productImageFiles.get(product.image);
-  if (cachedFile) return cachedFile;
-
-  const imageUrl = productImageUrl(product);
-  const fileName = imageUrl.split('/').pop() || `${product.id}.jpg`;
-  const filePromise = fetch(imageUrl)
-    .then(response => {
-      if (!response.ok) throw new Error(`Could not load product image: ${response.status}`);
-      return response.blob();
-    })
-    .then(blob => {
-      const extension = fileName.split('.').pop()?.toLowerCase();
-      const type = blob.type || (extension === 'png' ? 'image/png' : extension === 'webp' ? 'image/webp' : 'image/jpeg');
-      if (!type.startsWith('image/')) throw new Error('The product image has an unsupported file type.');
-      return new File([blob], fileName, { type });
-    })
-    .catch(error => {
-      productImageFiles.delete(product.image);
-      throw error;
-    });
-
-  productImageFiles.set(product.image, filePromise);
-  return filePromise;
-}
-
-async function handleProductEnquiry(event, product) {
-  if (
-    !window.isSecureContext
-    || typeof navigator.share !== 'function'
-    || typeof navigator.canShare !== 'function'
-    || typeof File === 'undefined'
-  ) return;
-
-  event.preventDefault();
-  try {
-    const file = await getProductImageFile(product);
-    if (!navigator.canShare({ files: [file] })) {
-      window.location.assign(productWhatsAppLink(product));
-      return;
-    }
-
-    await navigator.share({
-      files: [file],
-      title: product.name,
-      text: productEnquiryMessage(product),
-    });
-  } catch (error) {
-    if (error?.name === 'AbortError') return;
-    console.error('Product image sharing failed; opening the WhatsApp enquiry instead.', error);
-    window.location.assign(productWhatsAppLink(product));
-  }
 }
 
 function routeFromLocation() {
@@ -164,7 +108,7 @@ function ProductCard({ product, navigate, stretchedLink = false }) {
       <span className="eyebrow">{categories.find(c => c.id === product.category)?.name}</span>
       <h3><a className="product-title-link" href={productPath} onClick={openProduct}>{product.name}</a></h3>
       <p>{product.description}</p>
-      <a className="text-link" href={productWhatsAppLink(product)} onClick={event => handleProductEnquiry(event, product)} target="_blank" rel="noreferrer">Enquire on WhatsApp <ArrowRight size={15}/></a>
+      <a className="text-link" href={productWhatsAppLink(product)} target="_blank" rel="noreferrer">Enquire on WhatsApp <ArrowRight size={15}/></a>
     </div>
   </article>;
 }
@@ -243,7 +187,7 @@ function ProductDetail({ product, navigate }) {
             <span className="availability-dot" aria-hidden="true"/>
             <span><small>Availability</small><strong>Contact us to confirm availability</strong></span>
           </div>
-          <a className="btn btn-primary product-detail-enquiry" href={productWhatsAppLink(product)} onClick={event => handleProductEnquiry(event, product)} target="_blank" rel="noreferrer">
+          <a className="btn btn-primary product-detail-enquiry" href={productWhatsAppLink(product)} target="_blank" rel="noreferrer">
             <MessageCircle size={17}/> Enquire on WhatsApp
           </a>
           <button className="product-detail-back" onClick={() => navigate('catalogue', product.category)}>
