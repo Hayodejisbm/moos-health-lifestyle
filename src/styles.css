@@ -227,6 +227,12 @@
 }
 
 @media(max-width:700px){
+  .hero-content{grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+  .featured-section{padding-top:38px;padding-bottom:30px}
+  .categories-section{padding-top:36px;padding-bottom:30px}
+  .explore-band{padding-top:28px}
+  .review-callout{padding:34px 20px 30px}
+  .contact-section{padding-top:34px}
   .contact-section .contact-row{padding:16px 0}
   .contact-section .contact-row span{font-size:12px;margin-bottom:7px}
   .contact-section .contact-row strong{font-size:15px;line-height:1.55}
